@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DeckForge Academy">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#c2410c"/></linearGradient></defs>
+<rect width="64" height="64" rx="14" fill="url(#g)"/>
+<path d="M34 6C34 14 43 17 43 25.500C43 30 38.500 33 32 33C25.500 33 21 30 21 25.500C21 20.500 25 18.500 26 13.500C28.200 15 29.300 17 29.500 19C32.300 16 34 11.500 34 6Z" fill="#fed7aa"/>
+<path d="M30.500 55C25 50.500 17.500 49.500 9 50.500V32.500C17.500 31.500 25 33 30.500 38Z" fill="#fff"/>
+<path d="M33.500 55C39 50.500 46.500 49.500 55 50.500V32.500C46.500 31.500 39 33 33.500 38Z" fill="#fff"/>
+</svg>

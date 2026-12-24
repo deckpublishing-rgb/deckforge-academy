@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DeckForge Academy</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{--bg:#fff;--surface:#fff7ed;--text:#1c1917;--muted:#57534e;--accent:#ea580c;--accent-t:#fff;--line:#fed7aa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1917;--surface:#292524;--text:#fafaf9;--muted:#d6d3d1;--accent:#fb923c;--accent-t:#1c1917;--line:#44403c}}
@@ -14,6 +17,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-appl
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
 .logo{font-weight:800;font-size:20px;color:var(--accent);text-decoration:none}
 .logo span{color:var(--text)}
+.logo img{vertical-align:middle;margin:-4px 8px 0 0;border-radius:7px}
 .btn{display:inline-block;background:var(--accent);color:var(--accent-t);border:0;border-radius:10px;padding:12px 20px;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
 .btn.alt{background:transparent;color:var(--accent);border:2px solid var(--accent)}
 main{max-width:860px;margin:0 auto;padding:0 20px 40px}
@@ -68,6 +72,7 @@ details p{color:var(--muted);margin:8px 0 0}
 .star{background:none;border:0;font-size:30px;color:var(--accent);cursor:pointer;padding:2px}
 textarea{width:100%;margin-top:10px;padding:12px;font-size:16px;font-family:inherit;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 .ann{background:var(--accent);color:var(--accent-t);border-radius:12px;padding:12px 16px;margin:16px 0 0;font-weight:600}.acts2{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+@media(max-width:480px){header{padding:12px 14px;gap:8px}header .logo{font-size:15px;white-space:nowrap}header .logo img{width:26px;height:26px;margin-right:6px}header .hr{flex-wrap:nowrap;gap:6px}header .btn{white-space:nowrap;padding:7px 10px}}
 </style>
 </head>
 <body>
@@ -100,7 +105,7 @@ sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY"){location.has
 function saveRev(c){var v=P.rev[c];return sb.from("reviews").upsert({user_id:U.id,lesson_id:c,rating:v.r||null,comment:v.t,updated_at:new Date().toISOString()})}
 function view(){var h=(location.hash||"#home").slice(1);if(h.indexOf("lesson-")===0)return"lesson";return["home","login","course","terms","reset"].indexOf(h)<0?"home":h}
 function curId(){return(location.hash||"").slice(8)}
-function header(v){return'<header><a class="logo" href="#home">Deck<span>Forge</span> Academy</a><div class="hr"><button class="tog" data-a="theme" aria-label="Switch light or dark mode">'+(isDark()?"☀️":"🌙")+'</button>'+(U?'<button class="btn alt sm" data-a="out">Log out</button>':'<a class="btn alt sm" href="#login">Log in</a>')+'</div></header>'}
+function header(v){return'<header><a class="logo" href="#home"><img src="favicon.svg" alt="" width="32" height="32">Deck<span>Forge</span> Academy</a><div class="hr"><button class="tog" data-a="theme" aria-label="Switch light or dark mode">'+(isDark()?"☀️":"🌙")+'</button>'+(U?'<button class="btn alt sm" data-a="out">Log out</button>':'<a class="btn alt sm" href="#login">Log in</a>')+'</div></header>'}
 function home(){var mods=PUB.modules.map(function(m,i){return'<div class="mod"><div class="num">'+(i+1)+'</div><div><b>'+esc(m.title)+'</b></div></div>'}).join("");return`<div class="hero"><h1>Publish your book <em>everywhere</em> your readers are</h1><p>A complete, step-by-step course on self-publishing wide, from your first upload to ebooks, paperbacks and audiobooks on the biggest platforms.</p><a class="btn" href="#login">Student login</a><div class="pills"><span>Amazon KDP</span><span>Google Play Books</span><span>Barnes &amp; Noble</span><span>Spotify for Authors</span></div></div>
 <h2>Why publish wide?</h2><div class="grid"><div class="card"><h3>📚 More readers</h3><p>Every store has its own audience. Being on more shelves means more chances to be found.</p></div><div class="card"><h3>🛡️ Less risk</h3><p>Stop depending on a single platform for your income and your readership.</p></div><div class="card"><h3>🎧 Every format</h3><p>Ebook, paperback and audiobook, all planned and published the right way.</p></div></div>
 <h2>Inside the course</h2><div>${mods}</div>
