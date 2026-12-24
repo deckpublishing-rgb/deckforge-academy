@@ -1,0 +1,145 @@
+-- DeckForge Academy database setup.
+-- Safe to run more than once. It does not delete students, lessons, progress or reviews.
+-- Run it ONLY in the academy's Supabase project, never in Tavelya's.
+
+-- Safety check: stops if this is the Tavelya project.
+do $$ begin
+  if to_regclass('public.books') is not null or to_regclass('public.orders') is not null then
+    raise exception 'STOP: this looks like the Tavelya project. Open the DeckForge Academy project and run it there.';
+  end if;
+end $$;
+
+-- Tables
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  full_name text default '',
+  status text not null default 'pending' check (status in ('pending','approved','removed')),
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.modules (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  position int not null default 0
+);
+create table if not exists public.lessons (
+  id uuid primary key default gen_random_uuid(),
+  module_id uuid not null references public.modules(id) on delete cascade,
+  title text not null,
+  youtube_url text not null default '',
+  position int not null default 0
+);
+create table if not exists public.progress (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  lesson_id uuid not null references public.lessons(id) on delete cascade,
+  completed_at timestamptz not null default now(),
+  primary key (user_id, lesson_id)
+);
+create table if not exists public.reviews (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  lesson_id uuid not null references public.lessons(id) on delete cascade,
+  rating int check (rating between 1 and 5),
+  comment text default '',
+  updated_at timestamptz not null default now(),
+  primary key (user_id, lesson_id)
+);
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  message text not null,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- Every new signup gets a pending profile
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email, full_name)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''))
+  on conflict (id) do nothing;
+  return new;
+end; $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+for each row execute function public.handle_new_user();
+
+-- Give a profile to any login that is missing one
+insert into public.profiles (id, email, full_name)
+select id, email, coalesce(raw_user_meta_data->>'full_name','') from auth.users
+on conflict (id) do nothing;
+
+-- Helper checks
+create or replace function public.is_admin() returns boolean
+language sql security definer stable set search_path = public as $$
+  select coalesce((select is_admin from public.profiles where id = auth.uid()), false)
+$$;
+create or replace function public.is_approved() returns boolean
+language sql security definer stable set search_path = public as $$
+  select coalesce((select status = 'approved' from public.profiles where id = auth.uid()), false)
+$$;
+
+-- Security
+alter table public.profiles enable row level security;
+alter table public.modules enable row level security;
+alter table public.lessons enable row level security;
+alter table public.progress enable row level security;
+alter table public.reviews enable row level security;
+alter table public.announcements enable row level security;
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.modules, public.lessons,
+  public.progress, public.reviews, public.announcements to authenticated;
+grant execute on function public.is_admin(), public.is_approved() to authenticated;
+
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select using (id = auth.uid() or public.is_admin());
+drop policy if exists profiles_admin_update on public.profiles;
+create policy profiles_admin_update on public.profiles for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists profiles_admin_delete on public.profiles;
+create policy profiles_admin_delete on public.profiles for delete using (public.is_admin());
+
+drop policy if exists modules_read on public.modules;
+create policy modules_read on public.modules for select using (public.is_approved() or public.is_admin());
+drop policy if exists modules_admin on public.modules;
+create policy modules_admin on public.modules for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists lessons_read on public.lessons;
+create policy lessons_read on public.lessons for select using (public.is_approved() or public.is_admin());
+drop policy if exists lessons_admin on public.lessons;
+create policy lessons_admin on public.lessons for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists progress_own on public.progress;
+create policy progress_own on public.progress for all
+  using (user_id = auth.uid() and public.is_approved()) with check (user_id = auth.uid() and public.is_approved());
+drop policy if exists progress_admin_read on public.progress;
+create policy progress_admin_read on public.progress for select using (public.is_admin());
+
+drop policy if exists reviews_own on public.reviews;
+create policy reviews_own on public.reviews for all
+  using (user_id = auth.uid() and public.is_approved()) with check (user_id = auth.uid() and public.is_approved());
+drop policy if exists reviews_admin_read on public.reviews;
+create policy reviews_admin_read on public.reviews for select using (public.is_admin());
+
+drop policy if exists announcements_read on public.announcements;
+create policy announcements_read on public.announcements for select using ((active and public.is_approved()) or public.is_admin());
+drop policy if exists announcements_admin on public.announcements;
+create policy announcements_admin on public.announcements for all using (public.is_admin()) with check (public.is_admin());
+
+-- Starter course outline: added only when there are no modules yet
+do $$
+declare m uuid; r record;
+begin
+  if exists (select 1 from public.modules) then return; end if;
+  for r in select * from (values
+    (0,'Amazon KDP',array['Introduction to Amazon KDP','Setting up your account','Formatting your manuscript']),
+    (1,'Google Play Books',array['Introduction to Google Play Books','Setting up your account']),
+    (2,'Barnes & Noble Press',array['Introduction to Barnes & Noble Press','Setting up your account']),
+    (3,'Audiobooks with Spotify for Authors',array['Introduction to audiobooks','Setting up your account']),
+    (4,'Bonus: AI-Powered Publishing Tools',array['Getting started with the tools'])
+  ) as t(pos,title,items) loop
+    insert into public.modules(title,position) values (r.title,r.pos) returning id into m;
+    insert into public.lessons(module_id,title,position)
+      select m, x, (n-1)::int from unnest(r.items) with ordinality as u(x,n);
+  end loop;
+end $$;
