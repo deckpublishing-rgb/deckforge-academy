@@ -126,24 +126,6 @@ create policy announcements_read on public.announcements for select using ((acti
 drop policy if exists announcements_admin on public.announcements;
 create policy announcements_admin on public.announcements for all using (public.is_admin()) with check (public.is_admin());
 
--- Starter course outline: added only when there are no modules yet
-do $$
-declare m uuid; r record;
-begin
-  if exists (select 1 from public.modules) then return; end if;
-  for r in select * from (values
-    (0,'Amazon KDP',array['Introduction to Amazon KDP','Setting up your account','Formatting your manuscript']),
-    (1,'Google Play Books',array['Introduction to Google Play Books','Setting up your account']),
-    (2,'Barnes & Noble Press',array['Introduction to Barnes & Noble Press','Setting up your account']),
-    (3,'Audiobooks with Spotify for Authors',array['Introduction to audiobooks','Setting up your account']),
-    (4,'Bonus: AI-Powered Publishing Tools',array['Getting started with the tools'])
-  ) as t(pos,title,items) loop
-    insert into public.modules(title,position) values (r.title,r.pos) returning id into m;
-    insert into public.lessons(module_id,title,position)
-      select m, x, (n-1)::int from unnest(r.items) with ordinality as u(x,n);
-  end loop;
-end $$;
-
 -- ===== SITE SETTINGS (WhatsApp link, support email). Safe to run again. =====
 create table if not exists public.settings (
   key text primary key,
@@ -160,10 +142,5 @@ create policy settings_read on public.settings for select using (public or publi
 drop policy if exists settings_admin on public.settings;
 create policy settings_admin on public.settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- Home page outline: module titles and lesson counts only, never lesson names or video links
-create or replace function public.course_outline() returns table(title text, lessons int)
-language sql security definer stable set search_path = public as $$
-  select m.title, count(l.id)::int from public.modules m left join public.lessons l on l.module_id = m.id
-  group by m.id order by m.position, m.id
-$$;
-grant execute on function public.course_outline() to anon, authenticated;
+-- The course outline is private: only approved students and the admin can read modules and lessons.
+drop function if exists public.course_outline();

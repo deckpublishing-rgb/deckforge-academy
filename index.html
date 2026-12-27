@@ -63,10 +63,10 @@ svg{display:block;flex:none}
 .sec{padding:96px 0 0}
 .sec h2{font-size:clamp(30px,4vw,50px)}
 .two{display:grid;grid-template-columns:5fr 7fr;gap:32px 64px;align-items:start}
-.toc{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
-.toc li{display:grid;grid-template-columns:48px 1fr auto;gap:8px;padding:15px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.toc b{font-size:19px;font-weight:600}
-.toc span{font-variant-numeric:tabular-nums;color:var(--soft)}
+.wins{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.wins li{padding:22px 0;border-bottom:1px solid var(--line)}
+.wins h3{font-size:clamp(21px,2.3vw,28px);font-weight:800;font-stretch:106%;letter-spacing:-.018em;line-height:1.15;margin-bottom:6px}
+.pitch{position:sticky;top:28px}.pitch p{margin:18px 0 26px;font-size:19px;max-width:34ch}
 .steps{list-style:none;margin:0;padding:0;counter-reset:s}
 .steps li{counter-increment:s;position:relative;padding:0 0 30px 64px}
 .steps li::before{content:counter(s);position:absolute;left:0;top:-6px;font-size:42px;font-weight:800;font-stretch:112%;line-height:1;color:var(--act)}
@@ -194,6 +194,7 @@ textarea{min-height:104px;resize:vertical}
 }
 @media(max-width:1120px){.class{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:none;margin-top:40px}}
 @media(max-width:820px){
+.pitch{position:static}
 .hero .lead,.two,.now .row,.under{grid-template-columns:minmax(0,1fr)}
 .under .go{justify-content:flex-start}
 .auth{grid-template-columns:minmax(0,1fr)}.auth .side{display:none}
@@ -211,7 +212,6 @@ body{font-size:16px}
 .spine{flex-grow:calc(var(--n)*.35 + 1)}
 .spine span{font-size:13px;font-stretch:66%;font-weight:600}
 .now .shelf .spine span{font-size:12.5px}
-.toc li{grid-template-columns:34px 1fr auto}
 .now .wrap{padding-top:34px}.now .row{margin-bottom:34px}
 .now .btn{width:100%}
 .modh{gap:13px;grid-template-columns:8px 1fr auto 20px}.modh i{width:8px}.modh b{font-size:18px}
@@ -235,8 +235,8 @@ body{font-size:16px}
 "use strict";
 var CFG=window.DECKFORGE_CONFIG,app=document.getElementById("app");
 var sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{storage:window.sessionStorage}});
-/* Shown until the live course outline has loaded */
-var OUTLINE=[["Welcome to DeckForge Academy",4],["Introduction to some publishing platforms",4],["Automation for easy workflow",1],["Amazon KDP",5],["Barnes & Noble",2],["Google Play Books",3],["Apple Books",3],["PublishDrive",2],["Introduction to audiobooks",3],["Final advice before implementation",1]].map(function(x){return{title:x[0],n:x[1]}});
+/* Public shelf: the stores students learn to publish on. Never put module or lesson names here, because anyone can read this page. */
+var STORES=[["Amazon KDP",5,"Sell ebooks and paperbacks on the biggest bookstore in the world."],["Barnes & Noble",3,"Reach readers who shop with one of America’s best-known booksellers."],["Google Play Books",4,"Put your book in front of readers on Android phones."],["Apple Books",4,"Sell to readers on iPhone, iPad and Mac."],["PublishDrive",2,"Send one book out to many stores from a single place."],["InAudio",3,"Get your audiobook out to listeners."],["Spotify",4,"Offer your audiobook where people already listen."]].map(function(x){return{title:x[0],n:x[1],say:x[2]}});
 var COL=["#c2410c","#1f3a93","#0f766e","#b4235a","#8a5a00","#5b2da8","#14532d","#9f1d20","#155e86","#4a4458"];
 var D={modules:[]},U=null,PR=null,ANN="",SET={},P={done:{},rev:{}},OPEN={},MODE="in",MSG="",ready=false,PICK=-1,QI=0;
 
@@ -277,7 +277,7 @@ async function loadSettings(){var r=await sb.from("settings").select("key,value"
 async function loadAll(){
 try{
 var s=(await sb.auth.getSession()).data.session;U=s?s.user:null;PR=null;
-var jobs=[loadSettings(),sb.rpc("course_outline").then(function(r){if(r.data&&r.data.length)OUTLINE=r.data.map(function(x){return{title:x.title.trim(),n:x.lessons}})})];
+var jobs=[loadSettings()];
 if(U)jobs.push(loadCourse());
 await Promise.all(jobs)}catch(e){console.error(e)}
 ready=true;render()}
@@ -323,14 +323,20 @@ function shelf(items,o){o=o||{};var max=Math.max.apply(null,items.map(function(x
 return'<div class="shelf'+(o.lift?" lift":"")+'">'+items.map(function(x,i){var st='--c:'+col(i)+';--n:'+(1+x.n*.35)+';--h:'+Math.round(66+30*x.n/max-(i%3)*4)+'%';
 if(o.prog){var left=x.n?Math.round(100-x.d/x.n*100):100;return'<button class="spine" style="'+st+';--left:'+left+'%" data-a="jump" data-i="'+i+'" aria-label="'+esc(x.title)+', '+x.d+' of '+plural(x.n,"lesson")+' complete"><span>'+esc(x.title)+'</span><i class="veil"></i></button>'}
 if(o.plain)return'<div class="spine" style="'+st+'"><span>'+esc(x.title)+'</span></div>';
-return'<button class="spine" style="'+st+'" data-a="pick" data-i="'+i+'" aria-pressed="'+(PICK===i)+'" aria-label="Module '+(i+1)+', '+esc(x.title)+'"><span>'+esc(x.title)+'</span></button>'}).join("")+'</div>'}
-function capText(){var x=OUTLINE[PICK],t=OUTLINE.reduce(function(a,b){return a+b.n},0);return x?'<span><b>Module '+(PICK+1)+': '+esc(x.title)+'</b></span><span class="soft">'+plural(x.n,"lesson")+'</span>':'<span><b>'+plural(OUTLINE.length,"module")+', '+plural(t,"video lesson")+'.</b> The thicker the book, the more lessons inside.</span><span class="soft">Pick a book to see what it covers</span>'}
+return'<button class="spine" style="'+st+'" data-a="pick" data-i="'+i+'" aria-pressed="'+(PICK===i)+'" aria-label="'+esc(x.title)+'"><span>'+esc(x.title)+'</span></button>'}).join("")+'</div>'}
+function capText(){var x=STORES[PICK];return x?'<span><b>'+esc(x.title)+'.</b> '+esc(x.say)+'</span>':'<span><b>One book, seven places to sell it.</b> You learn how to publish on every one of them.</span><span class="soft">Pick a book to find out more</span>'}
 function home(){return`<section class="hero"><div class="wrap"><h1>Get your book into every store that matters</h1>
 <div class="lead"><p>DeckForge Academy is a step-by-step video course on publishing ebooks, paperbacks and audiobooks. You watch each platform being set up on screen, then do the same with your own book.</p>
 <div class="go"><a class="btn" href="#login" data-a="toup">Create your account</a><a class="btn line" href="#login" data-a="toin">Log in</a></div></div>
-${shelf(OUTLINE,{lift:1})}<div class="cap" id="cap" aria-live="polite">${capText()}</div></div></section>
-<section class="sec"><div class="wrap two"><h2>What you’ll work through</h2><ol class="toc">${OUTLINE.map(function(m,i){return'<li><span>'+(i+1)+'</span><b>'+esc(m.title)+'</b><span>'+plural(m.n,"lesson")+'</span></li>'}).join("")}</ol></div></section>
-<section class="sec"><div class="wrap two"><h2>How it works</h2><ol class="steps"><li><h3>Create your account</h3><p class="soft">Sign up with your email. We check each new student and approve your access.</p></li><li><h3>Watch and follow along</h3><p class="soft">Take the lessons in order, on your phone or computer. Your progress is saved, so you always know what comes next.</p></li><li><h3>Publish your book</h3><p class="soft">Do each step with your own book until it is on the shelf.</p></li></ol></div></section>
+${shelf(STORES,{lift:1})}<div class="cap" id="cap" aria-live="polite">${capText()}</div></div></section>
+<section class="sec"><div class="wrap two"><div class="pitch"><h2>What you’ll be able to do</h2><p class="soft">About 10 hours of video lessons, a mentorship group on WhatsApp, and your own progress saved as you go.</p><a class="btn" href="#login" data-a="toup">Create your account</a></div><ul class="wins">
+<li><h3>Find a book idea people want to buy</h3><p class="soft">Do the research first, so you’re not guessing what to write.</p></li>
+<li><h3>Give it a title readers can find</h3><p class="soft">Choose the words that help your book show up when people search.</p></li>
+<li><h3>Get your publishing accounts ready</h3><p class="soft">Set up and verify them with someone showing you each screen.</p></li>
+<li><h3>Publish in more than one store</h3><p class="soft">Stop depending on a single platform for your readers.</p></li>
+<li><h3>Turn your book into an audiobook</h3><p class="soft">Reach the people who would rather listen than read.</p></li>
+<li><h3>Let AI handle the slow parts</h3><p class="soft">Use smart tools to move from idea to finished book faster.</p></li></ul></div></section>
+<section class="sec"><div class="wrap two"><h2>How it works</h2><ol class="steps"><li><h3>Create your account</h3><p class="soft">Sign up with your email. We check each new student and approve your access.</p></li><li><h3>Watch and follow along</h3><p class="soft">Your lessons open as soon as you’re approved. Take them in order, on your phone or computer. Your progress is saved, so you always know what comes next.</p></li><li><h3>Publish your book</h3><p class="soft">Do each step with your own book until it is on the shelf.</p></li></ol></div></section>
 <section class="sec"><div class="wrap two"><h2>Questions</h2><div>
 <details><summary>Do I need technical experience?</summary><p>No. Every lesson shows the steps on screen.</p></details>
 <details><summary>Which platforms are covered?</summary><p>Amazon KDP, Barnes &amp; Noble, Google Play Books, Apple Books and PublishDrive, plus InAudio and Spotify for audiobooks.</p></details>
@@ -341,7 +347,7 @@ function auth(){var su=MODE==="up",fg=MODE==="forgot";return'<div class="auth"><
 +(su?'<label for="fn">Full name</label><input id="fn" autocomplete="name">':"")+'<label for="em">Email</label><input id="em" type="email" autocomplete="email">'
 +(fg?"":'<label for="pw">Password</label><input id="pw" type="password" autocomplete="'+(su?"new-password":"current-password")+'">'+(su?'<p class="soft" style="font-size:15px;margin-top:6px">At least 8 characters</p>':""))
 +'<p class="msg" id="am" role="status">'+esc(MSG)+'</p><button class="btn" type="submit">'+(fg?"Send reset link":su?"Create account":"Log in")+'</button><div class="alt">'
-+(MODE==="in"?'<button type="button" class="txt" data-a="toup">Create an account</button><button type="button" class="txt" data-a="forgot">I forgot my password</button>':'<button type="button" class="txt" data-a="toin">Back to log in</button>')+'</div></form><div class="side"><h2>One book. Many shelves.</h2>'+shelf(OUTLINE,{plain:1})+'</div></div>'}
++(MODE==="in"?'<button type="button" class="txt" data-a="toup">Create an account</button><button type="button" class="txt" data-a="forgot">I forgot my password</button>':'<button type="button" class="txt" data-a="toin">Back to log in</button>')+'</div></form><div class="side"><h2>One book. Many shelves.</h2>'+shelf(STORES,{plain:1})+'</div></div>'}
 function resetPage(){return'<form class="form" data-f="reset" novalidate><h1>Set a new password</h1><label for="np">New password</label><input id="np" type="password" autocomplete="new-password"><p class="msg" id="am" role="status"></p><button class="btn" type="submit">Save password</button></form>'}
 function terms(){return'<div class="wrap"><div class="prose"><h1>Terms and privacy</h1><h2>Terms of service</h2><p><b>Your account.</b> Your access is personal. Do not share your login or give anyone else access to the course.</p><p><b>Course content.</b> Lessons, videos and materials are for your own learning. Do not copy, record, resell or share them.</p><p><b>Suspension.</b> We may suspend or remove access if these terms are broken.</p><p><b>No guarantees.</b> The course teaches publishing methods. We cannot guarantee sales or income, and the rules of platforms such as Amazon KDP can change.</p><p><b>Changes.</b> We may update the course and these terms from time to time.</p><h2>Privacy</h2><p><b>What we collect.</b> Your name, email, lesson progress and any reviews you write.</p><p><b>How we use it.</b> To run your account and course, and to contact you about the course. We do not sell your information.</p><p><b>Where it is stored.</b> In a secure online database service. Videos are played from YouTube, which may collect its own data.</p><p><b>Your choices.</b> You can ask us to delete your account at any time through the support contact below.</p></div></div>'}
 function status(){var r=PR&&PR.status==="removed",e=mail();return'<div class="notice"><h1>'+(r?"Your access has been removed":"You’re on the list")+'</h1><p class="soft">'+(r?"Contact us if you think this is a mistake.":"Your account is waiting for approval. Once it’s approved, log in again and your course will be here.")+(e?' You can reach us at <a href="mailto:'+esc(e)+'">'+esc(e)+'</a>.':"")+'</p></div>'}
