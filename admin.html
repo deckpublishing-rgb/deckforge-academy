@@ -66,6 +66,13 @@ textarea{min-height:130px;resize:vertical}
 .ib:disabled{opacity:.28;cursor:default}
 .less{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) auto;gap:8px;align-items:start;padding:8px 0}
 .hint{font-size:14px;margin-top:4px;color:var(--soft)}.hint.ok{color:var(--ok)}.hint.no{color:var(--bad);font-weight:600}
+.fs{grid-column:1/-1;display:grid;gap:6px;justify-items:start}
+.fl{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;max-width:720px}
+.fl svg{color:var(--soft)}.fl .hint{margin:0;white-space:nowrap}
+.up{display:grid;gap:4px;width:100%;max-width:460px;font-weight:600}.up span{overflow-wrap:anywhere}.up progress{width:100%;accent-color:var(--act)}
+.addf{display:inline-flex;align-items:center;gap:8px;min-height:42px;margin:0;padding:6px 12px 6px 8px;border-radius:3px;color:var(--act);font-weight:700;cursor:pointer;position:relative}
+.addf:hover{background:var(--bg)}.addf input{position:absolute;width:1px;height:1px;opacity:0}.addf:focus-within{outline:3px solid var(--act);outline-offset:2px}
+.modx{margin-top:12px;padding:16px 0 12px;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}.modx h3{font-size:17px}.modx .hint{margin:2px 0 10px}
 .modf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
 .field{max-width:660px;margin-bottom:34px}
 .field .hint{font-size:15px;margin-top:8px}
@@ -96,6 +103,7 @@ main{padding-top:30px}
 .user{grid-template-columns:minmax(0,1fr) auto}.user .btn{grid-column:1/-1;justify-self:start}
 .mod{padding:12px}.modh{grid-template-columns:auto minmax(0,1fr)}.modh .tools{grid-column:1/-1;justify-self:end;margin-top:-6px}
 .less{grid-template-columns:minmax(0,1fr);padding:14px 0;border-top:1px solid var(--line)}.less .tools{justify-self:end}
+.fl{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding-bottom:8px}.fl .hint{grid-column:2;grid-row:2}.fl .ib{grid-column:3;grid-row:1}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -108,7 +116,7 @@ main{padding-top:30px}
 <script>
 "use strict";
 var sb=supabase.createClient(DECKFORGE_CONFIG.SUPABASE_URL,DECKFORGE_CONFIG.SUPABASE_ANON_KEY);
-var S={modules:[],users:[],set:{},ann:""},ok=false,AM="",F="pending",Q="",T=0,tm={},pend=0;
+var S={modules:[],users:[],set:{},ann:""},ok=false,AM="",F="pending",Q="",T=0,tm={},pend=0,UP={},MAXF=50*1024*1024;
 var COL=["#c2410c","#1f3a93","#0f766e","#b4235a","#8a5a00","#5b2da8","#14532d","#9f1d20","#155e86","#4a4458"];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -119,7 +127,7 @@ setTheme(st||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))
 function dark(){return document.documentElement.getAttribute("data-theme")==="dark"}
 function toast(t,err){var v=$("toast");v.textContent=t;v.className="toast on"+(err?" err":"");clearTimeout(T);T=setTimeout(function(){v.className="toast"},err?6000:1600)}
 function fail(x){toast("Not saved: "+x.message,true)}
-var ICO={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',books:'<path d="M5 4h4v16H5zM9 7h4v13H9zM14.500 5.500l3.800-1 3.700 14.500-3.800 1z"/>',users:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.800 3.500 5.500"/>',horn:'<path d="M4 10v4h3l9 5V5L7 10zM19.500 9.500a4 4 0 0 1 0 5"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',moon:'<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>',out:'<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',del:'<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>',eye:'<path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'};
+var ICO={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',books:'<path d="M5 4h4v16H5zM9 7h4v13H9zM14.500 5.500l3.800-1 3.700 14.500-3.800 1z"/>',users:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.800 3.500 5.500"/>',horn:'<path d="M4 10v4h3l9 5V5L7 10zM19.500 9.500a4 4 0 0 1 0 5"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',moon:'<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>',out:'<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',del:'<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',clip:'<path d="M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700l-8.300 8.300a1.700 1.700 0 0 1-2.400-2.400l7.500-7.500"/>',eye:'<path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'};
 function ic(n){return'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO[n]+'</svg>'}
 function kind(u){u=String(u||"").trim();if(!u)return"";if(/youtu/i.test(u)&&/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)[\w-]{11}(?![\w-])/.test(u))return"YouTube";if(/^https:\/\/(iframe|player)\.mediadelivery\.net\/(embed|play)\/\d+\/[0-9a-f-]{36}/i.test(u))return"Bunny Stream";if(/^https:\/\/(www\.|player\.)?vimeo\.com\/(video\/)?\d+/i.test(u))return"Vimeo";return null}
 function hint(u){var k=kind(u);return k===""?'<div class="hint">No video yet</div>':k?'<div class="hint ok">✓ '+k+' link</div>':'<div class="hint no">This link won’t play. Paste a YouTube, Bunny Stream or Vimeo link.</div>'}
@@ -136,8 +144,25 @@ return head("Dashboard",p.length?plural(p.length,"student")+" waiting for you to
 function content(){var n=S.modules.length;return head("Course content","Changes save by themselves as you type.",'<button class="btn" data-a="addm">Add module</button>')
 +(n?"":'<p class="empty">Add your first module to get started.</p>')
 +S.modules.map(function(m,i){return'<section class="mod" style="--c:'+COL[i%COL.length]+'"><div class="modh"><b>'+(i+1)+'</b><input type="text" data-k="m" data-id="'+m.id+'" value="'+esc(m.title)+'" aria-label="Module '+(i+1)+' title"><div class="tools">'+mv("m",m.id,i,n,m.title)+'</div></div>'
-+m.lessons.map(function(l,j){return'<div class="less"><input type="text" data-k="lt" data-id="'+l.id+'" value="'+esc(l.title)+'" placeholder="Lesson title" aria-label="Lesson title"><div><input type="url" data-k="ly" data-id="'+l.id+'" value="'+esc(l.yt)+'" placeholder="Paste the video link" aria-label="Video link for '+esc(l.title)+'"><div id="h-'+l.id+'">'+hint(l.yt)+'</div></div><div class="tools">'+mv("l",l.id,j,m.lessons.length,l.title)+'<button class="ib del" data-a="dell" data-id="'+l.id+'" aria-label="Delete '+esc(l.title)+'" title="Delete lesson">'+ic("del")+'</button></div></div>'}).join("")
++m.lessons.map(function(l,j){return'<div class="less"><input type="text" data-k="lt" data-id="'+l.id+'" value="'+esc(l.title)+'" placeholder="Lesson title" aria-label="Lesson title"><div><input type="url" data-k="ly" data-id="'+l.id+'" value="'+esc(l.yt)+'" placeholder="Paste the video link" aria-label="Video link for '+esc(l.title)+'"><div id="h-'+l.id+'">'+hint(l.yt)+'</div></div><div class="tools">'+mv("l",l.id,j,m.lessons.length,l.title)+'<button class="ib del" data-a="dell" data-id="'+l.id+'" aria-label="Delete '+esc(l.title)+'" title="Delete lesson">'+ic("del")+'</button></div><div class="fs" id="fs-'+l.id+'">'+files("l",l)+'</div></div>'}).join("")
++'<div class="modx"><h3>Files for the whole module</h3><p class="hint">Students find these after the last lesson.</p><div class="fs" id="fs-'+m.id+'">'+files("m",m)+'</div></div>'
 +'<div class="modf"><button class="btn line" data-a="addl" data-id="'+m.id+'">Add lesson</button><button class="btn bad" data-a="delm" data-id="'+m.id+'">Delete module</button></div></section>'}).join("")}
+function mb(n){return n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(n<10485760?1:0)+" MB"}
+function files(t,o){return o.files.map(function(f){return'<div class="fl">'+ic("file")+'<input type="text" data-k="f" data-id="'+f.id+'" value="'+esc(f.title)+'" aria-label="File name students see"><span class="hint">'+(f.ext?esc(f.ext.toUpperCase())+", ":"")+mb(f.size)+'</span><button class="ib del" data-a="delf" data-id="'+f.id+'" aria-label="Delete file '+esc(f.title)+'" title="Delete file">'+ic("del")+'</button></div>'}).join("")
++(UP[o.id]||[]).map(function(u){return'<div class="up"><span>'+esc(u.name)+'</span><progress max="100" value="'+u.pct+'" id="'+u.key+'"></progress></div>'}).join("")
++'<label class="addf">'+ic("clip")+'<span>'+(t==="l"?"Add file":"Add module file")+'</span><input type="file" multiple data-up="'+t+'" data-id="'+o.id+'"></label>'}
+function allFiles(m){return m.files.concat(m.lessons.reduce(function(a,l){return a.concat(l.files)},[]))}
+function holder(id){return fm(id)||fl(id)}
+function fhold(id){var r=null;S.modules.forEach(function(m){[m].concat(m.lessons).forEach(function(o){if(o.files.some(function(f){return f.id===id}))r=o})});return r}
+function redrawFiles(id){var o=holder(id),e=$("fs-"+id);if(o&&e)e.innerHTML=files(fm(id)?"m":"l",o)}
+/* Sends the file with a progress bar, then records its name */
+function send(path,file,token,prog){return new Promise(function(done){var x=new XMLHttpRequest();x.open("POST",DECKFORGE_CONFIG.SUPABASE_URL+"/storage/v1/object/materials/"+path);x.setRequestHeader("Authorization","Bearer "+token);x.setRequestHeader("apikey",DECKFORGE_CONFIG.SUPABASE_ANON_KEY);x.setRequestHeader("Content-Type",file.type||"application/octet-stream");x.upload.onprogress=function(e){if(e.lengthComputable)prog(Math.round(e.loaded/e.total*100))};x.onload=function(){var m="";if(x.status>=300){try{m=JSON.parse(x.responseText).message}catch(e){}m=m||"The upload was refused."}done(m)};x.onerror=function(){done("Check your internet connection and try again.")};x.send(file)})}
+async function upload(t,id,list){for(var i=0;i<list.length;i++){var file=list[i];if(!file.size){toast(file.name+" is empty.",true);continue}if(file.size>MAXF){toast(file.name+" is "+mb(file.size)+". The limit is 50 MB for each file.",true);continue}
+var dot=file.name.lastIndexOf("."),ext=dot>0?file.name.slice(dot+1).toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,10):"",name=(dot>0?file.name.slice(0,dot):file.name).trim()||"File",key="u"+Math.random().toString(36).slice(2),path=crypto.randomUUID()+(ext?"."+ext:""),u={key:key,name:name,pct:0};
+(UP[id]=UP[id]||[]).push(u);pend++;redrawFiles(id);
+var ses=(await sb.auth.getSession()).data.session,err=ses?await send(path,file,ses.access_token,function(p){u.pct=p;var e=$(key);if(e)e.value=p}):"Log in again.",r=null;
+if(!err){var row={title:name,path:path,ext:ext,size:file.size};row[t==="m"?"module_id":"lesson_id"]=id;r=await sb.from("materials").insert(row).select().single();if(r.error){err=r.error.message;sb.storage.from("materials").remove([path])}}
+pend--;UP[id]=UP[id].filter(function(q){return q!==u});if(!err&&holder(id))holder(id).files.push(r.data);redrawFiles(id);err?toast(name+" wasn’t added. "+err,true):toast("File added")}}
 function mv(t,id,i,n,title){return'<button class="ib" data-a="mv" data-t="'+t+'" data-id="'+id+'" data-d="-1"'+(i?"":" disabled")+' aria-label="Move '+esc(title)+' up" title="Move up">'+ic("up")+'</button><button class="ib" data-a="mv" data-t="'+t+'" data-id="'+id+'" data-d="1"'+(i<n-1?"":" disabled")+' aria-label="Move '+esc(title)+' down" title="Move down">'+ic("down")+'</button>'}
 function urow(u){var L={approved:"Approved",pending:"Waiting",removed:"Removed"};return'<div class="user"><div><b>'+esc(u.name)+'</b><span class="soft">'+esc(u.email)+'</span></div><span class="tag '+u.status+'">'+L[u.status]+'</span>'+(u.status!=="approved"?'<button class="btn" data-a="appr" data-id="'+u.id+'">Approve</button>':'<button class="btn bad" data-a="rev" data-id="'+u.id+'">Remove access</button>')+'</div>'}
 function ulist(){var l=S.users.filter(function(u){return(F==="all"||u.status===F)&&(u.name+u.email).toLowerCase().indexOf(Q)>=0});return l.length?'<div class="list">'+l.map(urow).join("")+'</div>':'<p class="empty">'+(Q?"No student matches that search.":"No students here.")+'</p>'}
@@ -158,9 +183,11 @@ sb.from("modules").select("id,title,position").order("position").order("id"),
 sb.from("lessons").select("id,module_id,title,youtube_url,position").order("position").order("id"),
 sb.from("profiles").select("id,email,full_name,status,is_admin,created_at").order("created_at",{ascending:false}),
 sb.from("announcements").select("message").eq("active",true).order("created_at",{ascending:false}).limit(1),
-sb.from("settings").select("key,value,public")]);
+sb.from("settings").select("key,value,public"),
+sb.from("materials").select("id,lesson_id,module_id,title,path,ext,size").order("created_at")]);
+var mt=a[5].data||[];function got(k,id){return mt.filter(function(f){return f[k]===id})}
 var bad=a.filter(function(r){return r.error})[0];
-S.modules=(a[0].data||[]).map(function(m){return{id:m.id,title:m.title,pos:m.position,lessons:(a[1].data||[]).filter(function(l){return l.module_id===m.id}).map(function(l){return{id:l.id,title:l.title,yt:l.youtube_url,pos:l.position}})}});
+S.modules=(a[0].data||[]).map(function(m){return{id:m.id,title:m.title,pos:m.position,files:got("module_id",m.id),lessons:(a[1].data||[]).filter(function(l){return l.module_id===m.id}).map(function(l){return{id:l.id,title:l.title,yt:l.youtube_url,pos:l.position,files:got("lesson_id",l.id)}})}});
 S.users=(a[2].data||[]).filter(function(u){return!u.is_admin}).map(function(u){return{id:u.id,name:u.full_name||"No name given",email:u.email,status:u.status}});
 S.ann=a[3].data&&a[3].data[0]?a[3].data[0].message:"";S.set={};S.pub=false;(a[4].data||[]).forEach(function(x){S.set[x.key]=x.value;if(x.key==="whatsapp_url")S.pub=x.public});
 if(bad)toast("Some information didn’t load. Refresh the page.",true)}
@@ -171,6 +198,7 @@ function own(id){return S.modules.filter(function(m){return m.lessons.some(funct
 function fl(id){var m=own(id);return m&&m.lessons.filter(function(l){return l.id===id})[0]}
 function fu(id){return S.users.filter(function(u){return u.id===id})[0]}
 function last(a){return a.reduce(function(x,y){return Math.max(x,y.pos)},-1)+1}
+function sweep(a){if(a.length)sb.storage.from("materials").remove(a.map(function(f){return f.path})).then(function(r){if(r.error)console.error(r.error)})}
 async function move(t,id,d){var a=t==="m"?S.modules:own(id).lessons,i=a.findIndex(function(x){return x.id===id}),j=i+d;if(j<0||j>=a.length)return;var x=a[i];a[i]=a[j];a[j]=x;render();
 var r=await Promise.all(a.map(function(y,k){if(y.pos===k)return{};y.pos=k;return sb.from(t==="m"?"modules":"lessons").update({position:k}).eq("id",y.id)}));var b=r.filter(function(q){return q.error})[0];if(b){fail(b.error);await loadData();render()}else toast("Order saved");
 var f=document.querySelector('[data-a=mv][data-id="'+id+'"][data-d="'+d+'"]:not(:disabled)');if(f)f.focus()}
@@ -184,17 +212,19 @@ if(a==="clr"){r=await sb.from("announcements").update({active:false}).eq("active
 if(a==="sset"){var w=$("wa").value.trim(),em=$("se").value.trim(),pub=$("wp").checked;if(w&&!waOk(w)){toast("That isn’t a WhatsApp link. It should start with https://chat.whatsapp.com/",true);$("wa").focus();return}if(em&&!/^\S+@\S+\.\S+$/.test(em)){toast("Check the support email address.",true);$("se").focus();return}
 r=await sb.from("settings").upsert([{key:"whatsapp_url",value:w,public:pub},{key:"support_email",value:em,public:true}]);if(r.error)return fail(r.error);S.set.whatsapp_url=w;S.set.support_email=em;S.pub=pub;render();toast("Settings saved");return}
 b.disabled=true;
-if(a==="addm"){r=await sb.from("modules").insert({title:"New module",position:last(S.modules)}).select().single();if(!r.error)S.modules.push({id:r.data.id,title:r.data.title,pos:r.data.position,lessons:[]})}
-else if(a==="addl"){m=fm(id);r=await sb.from("lessons").insert({module_id:id,title:"New lesson",position:last(m.lessons)}).select().single();if(!r.error)m.lessons.push({id:r.data.id,title:r.data.title,yt:"",pos:r.data.position})}
-else if(a==="delm"){m=fm(id);if(!confirm("Delete “"+m.title.trim()+"” and its "+plural(m.lessons.length,"lesson")+"? Student progress and reviews for them are deleted too. This can’t be undone.")){b.disabled=false;return}r=await sb.from("modules").delete().eq("id",id);if(!r.error)S.modules=S.modules.filter(function(x){return x.id!==id})}
-else if(a==="dell"){if(!confirm("Delete “"+fl(id).title.trim()+"”? Student progress and reviews for it are deleted too. This can’t be undone.")){b.disabled=false;return}r=await sb.from("lessons").delete().eq("id",id);if(!r.error){m=own(id);m.lessons=m.lessons.filter(function(l){return l.id!==id})}}
+if(a==="delf"){var h=fhold(id),f0=h.files.filter(function(x){return x.id===id})[0];if(!confirm("Delete the file “"+f0.title+"”? Students won’t be able to download it any more. This can’t be undone.")){b.disabled=false;return}r=await sb.from("materials").delete().eq("id",id);if(r.error){b.disabled=false;return fail(r.error)}sweep([f0]);h.files=h.files.filter(function(x){return x!==f0});redrawFiles(h.id);toast("File deleted");return}
+if(a==="addm"){r=await sb.from("modules").insert({title:"New module",position:last(S.modules)}).select().single();if(!r.error)S.modules.push({id:r.data.id,title:r.data.title,pos:r.data.position,files:[],lessons:[]})}
+else if(a==="addl"){m=fm(id);r=await sb.from("lessons").insert({module_id:id,title:"New lesson",position:last(m.lessons)}).select().single();if(!r.error)m.lessons.push({id:r.data.id,title:r.data.title,yt:"",pos:r.data.position,files:[]})}
+else if(a==="delm"){m=fm(id);if(!confirm("Delete “"+m.title.trim()+"” and its "+plural(m.lessons.length,"lesson")+"? Its files, student progress and reviews are deleted too. This can’t be undone.")){b.disabled=false;return}r=await sb.from("modules").delete().eq("id",id);if(!r.error){sweep(allFiles(m));S.modules=S.modules.filter(function(x){return x.id!==id})}}
+else if(a==="dell"){if(!confirm("Delete “"+fl(id).title.trim()+"”? Its files, student progress and reviews are deleted too. This can’t be undone.")){b.disabled=false;return}r=await sb.from("lessons").delete().eq("id",id);if(!r.error){m=own(id);sweep(fl(id).files);m.lessons=m.lessons.filter(function(l){return l.id!==id})}}
 else if(a==="appr"||a==="rev"){if(a==="rev"&&!confirm("Remove access for "+fu(id).name+"?")){b.disabled=false;return}var ns=a==="appr"?"approved":"removed";r=await sb.from("profiles").update({status:ns}).eq("id",id);if(!r.error)fu(id).status=ns}
 if(r&&r.error){b.disabled=false;return fail(r.error)}
 render();toast({addm:"Module added",addl:"Lesson added",delm:"Module deleted",dell:"Lesson deleted",appr:"Student approved",rev:"Access removed"}[a]);
 if(a==="addm"||a==="addl"){var n=a==="addm"?S.modules[S.modules.length-1].id:m.lessons[m.lessons.length-1].id,f=document.querySelector('input[data-id="'+n+'"]');if(f){f.focus();f.select()}}});
 document.addEventListener("input",function(e){var t=e.target,k=t.dataset.k;if(t.id==="q"){Q=t.value.toLowerCase();$("ul").innerHTML=ulist();return}if(!k)return;
-var id=t.dataset.id,val=t.value,tb,o={};if(k==="m"){fm(id).title=val;tb="modules";o.title=val}else if(k==="lt"){fl(id).title=val;tb="lessons";o.title=val}else{fl(id).yt=val;tb="lessons";o.youtube_url=val.trim();$("h-"+id).innerHTML=hint(val)}
+var id=t.dataset.id,val=t.value,tb,o={};if(k==="m"){fm(id).title=val;tb="modules";o.title=val}else if(k==="f"){if(!val.trim())return;fhold(id).files.filter(function(x){return x.id===id})[0].title=val.trim();tb="materials";o.title=val.trim()}else if(k==="lt"){fl(id).title=val;tb="lessons";o.title=val}else{fl(id).yt=val;tb="lessons";o.youtube_url=val.trim();$("h-"+id).innerHTML=hint(val)}
 if(tm[id+k])clearTimeout(tm[id+k]);else pend++;tm[id+k]=setTimeout(function(){tm[id+k]=0;sb.from(tb).update(o).eq("id",id).then(function(r){pend--;if(r.error)fail(r.error);else toast("Saved")})},600)});
+document.addEventListener("change",function(e){var t=e.target;if(!t.dataset.up)return;var l=Array.from(t.files);t.value="";upload(t.dataset.up,t.dataset.id,l)});
 addEventListener("beforeunload",function(e){if(pend>0)e.preventDefault()});
 addEventListener("hashchange",function(){if(ok){render();scrollTo(0,0)}});
 start();

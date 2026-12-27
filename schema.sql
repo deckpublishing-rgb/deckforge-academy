@@ -144,3 +144,37 @@ create policy settings_admin on public.settings for all to authenticated using (
 
 -- The course outline is private: only approved students and the admin can read modules and lessons.
 drop function if exists public.course_outline();
+
+-- ===== DOWNLOADABLE FILES for lessons and modules. Safe to run again. =====
+create table if not exists public.materials (
+  id uuid primary key default gen_random_uuid(),
+  lesson_id uuid references public.lessons(id) on delete cascade,
+  module_id uuid references public.modules(id) on delete cascade,
+  title text not null check (length(trim(title)) > 0),
+  path text not null unique,
+  ext text not null default '',
+  size bigint not null default 0,
+  created_at timestamptz not null default now(),
+  check ((lesson_id is null) <> (module_id is null))
+);
+create index if not exists materials_lesson on public.materials(lesson_id);
+create index if not exists materials_module on public.materials(module_id);
+alter table public.materials enable row level security;
+revoke all on public.materials from anon;
+grant select, insert, update, delete on public.materials to authenticated;
+drop policy if exists materials_read on public.materials;
+create policy materials_read on public.materials for select to authenticated using (public.is_approved() or public.is_admin());
+drop policy if exists materials_admin on public.materials;
+create policy materials_admin on public.materials for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Private storage: 50 MB per file. Approved students can download, only the admin can add or remove.
+insert into storage.buckets (id, name, public, file_size_limit) values ('materials','materials',false,52428800)
+on conflict (id) do update set public = false, file_size_limit = 52428800;
+drop policy if exists academy_files_read on storage.objects;
+create policy academy_files_read on storage.objects for select to authenticated using (bucket_id = 'materials' and (public.is_approved() or public.is_admin()));
+drop policy if exists academy_files_insert on storage.objects;
+create policy academy_files_insert on storage.objects for insert to authenticated with check (bucket_id = 'materials' and public.is_admin());
+drop policy if exists academy_files_update on storage.objects;
+create policy academy_files_update on storage.objects for update to authenticated using (bucket_id = 'materials' and public.is_admin()) with check (bucket_id = 'materials' and public.is_admin());
+drop policy if exists academy_files_delete on storage.objects;
+create policy academy_files_delete on storage.objects for delete to authenticated using (bucket_id = 'materials' and public.is_admin());

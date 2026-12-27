@@ -135,6 +135,16 @@ textarea{min-height:104px;resize:vertical}
 .tick.on{background:var(--ok);border-color:var(--ok);color:var(--bg)}.tick.on svg{visibility:visible}
 
 .class{max-width:1560px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 40px;padding-top:22px;padding-bottom:90px;align-items:start}
+.files{padding:26px 0 30px;border-bottom:1px solid var(--line)}
+.files h3{margin-bottom:12px}
+.files ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.files button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:60px;padding:10px 16px;border:1.5px solid var(--line);border-radius:3px;background:var(--bg);text-align:left}
+.files button:hover{border-color:var(--ink)}
+.files b{display:block;line-height:1.3;overflow-wrap:anywhere}.files small{font-size:14px;color:var(--soft)}
+.files em{font-style:normal;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--act)}
+.mod .files{border:0;padding:4px 0 26px 28px;max-width:680px}
+.list .files{border:0;border-top:1px solid var(--line);margin:12px 12px 0;padding:18px 0 6px}
+.list .files button{padding:10px 12px;gap:10px}.list .files em span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .wide .wrap{max-width:1560px}
 .back{display:inline-flex;align-items:center;gap:8px;font-weight:600;text-decoration:none;margin-bottom:16px}
 .back:hover{text-decoration:underline}
@@ -215,7 +225,9 @@ body{font-size:16px}
 .now .wrap{padding-top:34px}.now .row{margin-bottom:34px}
 .now .btn{width:100%}
 .modh{gap:13px;grid-template-columns:8px 1fr auto 20px}.modh i{width:8px}.modh b{font-size:18px}
-.less{padding-left:10px}
+.less{padding-left:10px}.mod .files{padding-left:0}
+.class>div>.files{margin-left:18px;margin-right:18px}
+.files button{padding:10px 12px;gap:10px}
 .class{padding-left:0;padding-right:0;padding-top:14px}
 .class .back,.class .under,.class .rate{margin-left:18px;margin-right:18px}
 .class .player{border-radius:0}.class .list{margin-left:18px;margin-right:18px}
@@ -255,6 +267,7 @@ sun:'<circle cx="12" cy="12" r="4.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M
 check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',down:'<path d="M6 9l6 6 6-6"/>',left:'<path d="M15 5l-7 7 7 7"/>',
 star:'<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.900-5.200 2.900 1-5.900L3.500 9.700l5.900-.8z"/>',
 play:'<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+file:'<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',get:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
 b10:'<path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 13"/>',f10:'<path d="M20 5v5h-5M19.400 10A8 8 0 1 0 20 13"/>',
 vol:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
 mute:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
@@ -288,8 +301,10 @@ sb.from("modules").select("id,title,position").order("position").order("id"),
 sb.from("lessons").select("id,module_id,title,youtube_url,position").order("position").order("id"),
 sb.from("progress").select("lesson_id").eq("user_id",U.id),
 sb.from("reviews").select("lesson_id,rating,comment").eq("user_id",U.id),
-sb.from("announcements").select("message").eq("active",true).order("created_at",{ascending:false}).limit(1)]);
-D.modules=(a[0].data||[]).map(function(m){return{id:m.id,title:m.title.trim(),lessons:(a[1].data||[]).filter(function(l){return l.module_id===m.id}).map(function(l){return{id:l.id,title:l.title.trim(),url:l.youtube_url}})}});
+sb.from("announcements").select("message").eq("active",true).order("created_at",{ascending:false}).limit(1),
+sb.from("materials").select("id,lesson_id,module_id,title,path,ext,size").order("created_at")]);
+var mt=a[5].data||[];function own(k,id){return mt.filter(function(f){return f[k]===id})}
+D.modules=(a[0].data||[]).map(function(m){return{id:m.id,title:m.title.trim(),files:own("module_id",m.id),lessons:(a[1].data||[]).filter(function(l){return l.module_id===m.id}).map(function(l){return{id:l.id,title:l.title.trim(),url:l.youtube_url,files:own("lesson_id",l.id)}})}});
 P={done:{},rev:{}};(a[2].data||[]).forEach(function(x){P.done[x.lesson_id]=1});
 (a[3].data||[]).forEach(function(x){P.rev[x.lesson_id]={r:x.rating||0,t:x.comment||""}});
 ANN=a[4].data&&a[4].data[0]?a[4].data[0].message:"";QI=pickQ();
@@ -361,9 +376,12 @@ return(ANN?'<div class="ann"><div class="wrap">'+esc(ANN)+'</div></div>':"")
 +shelf(D.modules.map(function(m){return{title:m.title,n:m.lessons.length,d:doneIn(m)}}),{prog:1,lift:1})
 +'<div class="tally"><b>'+dn+' of '+plural(all.length,"lesson")+' complete</b><span class="soft">Each book fills with colour as you finish its lessons</span></div></div></section>'
 +'<section class="mods"><div class="wrap"><h2>Your lessons</h2><div id="mods">'+modList()+'</div></div></section>'}
-function modList(){return D.modules.map(function(m,i){var o=!!OPEN[m.id];return'<div class="mod" id="m-'+i+'" style="--c:'+col(i)+'"><button class="modh" data-a="tog" data-id="'+m.id+'" aria-expanded="'+o+'"><i></i><b>'+esc(m.title)+'</b><span class="count">'+doneIn(m)+' of '+m.lessons.length+'</span><span class="chev">'+ic("down")+'</span></button>'+(o?'<ul class="less">'+m.lessons.map(function(l){return lessonRow(l)}).join("")+'</ul>':"")+'</div>'}).join("")}
+function mb(n){return n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(n<10485760?1:0)+" MB"}
+function fileList(a,h){return a.length?'<div class="files"><h3>'+h+'</h3><ul>'+a.map(function(f){return'<li><button data-a="get" data-id="'+f.id+'">'+ic("file",24)+'<span><b>'+esc(f.title)+'</b><small>'+(f.ext?esc(f.ext.toUpperCase())+", ":"")+mb(f.size)+'</small></span><em>'+ic("get",20)+'<span>Download</span></em></button></li>'}).join("")+'</ul></div>':""}
+function findFile(id){var r=null;D.modules.forEach(function(m){m.files.concat(m.lessons.reduce(function(a,l){return a.concat(l.files)},[])).forEach(function(f){if(f.id===id)r=f})});return r}
+function modList(){return D.modules.map(function(m,i){var o=!!OPEN[m.id];return'<div class="mod" id="m-'+i+'" style="--c:'+col(i)+'"><button class="modh" data-a="tog" data-id="'+m.id+'" aria-expanded="'+o+'"><i></i><b>'+esc(m.title)+'</b><span class="count">'+doneIn(m)+' of '+m.lessons.length+'</span><span class="chev">'+ic("down")+'</span></button>'+(o?'<ul class="less">'+m.lessons.map(function(l){return lessonRow(l)}).join("")+'</ul>'+fileList(m.files,"Files for this module"):"")+'</div>'}).join("")}
 function lessonPage(id){var f=find(id);if(!f)return'<div class="notice"><h1>We can’t find that lesson</h1><p><a class="btn" href="#course">Back to your course</a></p></div>';
-return'<div class="wrap class" style="--c:'+col(f.mi)+'"><div><a class="back" href="#course">'+ic("left",18)+'Your course</a><div class="player" id="pl"><div class="screen" id="scr">'+poster(f)+'</div></div><div id="under">'+under(f)+'</div>'+rate(id)+'</div><aside class="list"><h2>'+esc(f.m.title)+'</h2><ul class="less" id="side">'+f.m.lessons.map(function(l){return lessonRow(l,id)}).join("")+'</ul></aside></div>'}
+return'<div class="wrap class" style="--c:'+col(f.mi)+'"><div><a class="back" href="#course">'+ic("left",18)+'Your course</a><div class="player" id="pl"><div class="screen" id="scr">'+poster(f)+'</div></div><div id="under">'+under(f)+'</div>'+fileList(f.l.files,"Files for this lesson")+rate(id)+'</div><aside class="list"><h2>'+esc(f.m.title)+'</h2><ul class="less" id="side">'+f.m.lessons.map(function(l){return lessonRow(l,id)}).join("")+'</ul>'+fileList(f.m.files,"Files for this module")+'</aside></div>'}
 function poster(f){return source(f.l.url)?'<button class="poster" data-a="start"><strong>'+esc(f.l.title)+'</strong><em><i>'+ic("play",30)+'</i>Play lesson</em></button>':'<div class="oops"><h3>This video is coming soon</h3><p>Check back later, or carry on with the next lesson.</p></div>'}
 function under(f){var a=flat(),i=a.indexOf(f.l),nx=a[i+1],pv=a[i-1],d=P.done[f.l.id];return'<div class="under"><div><h1>'+esc(f.l.title)+'</h1><p>Lesson '+(f.li+1)+' of '+f.m.lessons.length+' in '+esc(f.m.title)+'</p>'+(d?'<p class="done">'+ic("check",20)+'Completed <button class="txt" data-a="undo">Undo</button></p>':"")+'</div><div class="go">'+(pv?'<a class="btn line" href="#lesson-'+pv.id+'">Previous</a>':"")+(d?'<a class="btn" href="'+(nx?"#lesson-"+nx.id:"#course")+'">'+(nx?"Next lesson":"Back to your course")+'</a>':'<button class="btn" data-a="done">'+(nx?"Complete and continue":"Complete lesson")+'</button>')+'</div></div>'}
 function starRow(r){var h="";for(var k=1;k<=5;k++)h+='<button type="button" class="star'+(k<=r?" on":"")+'" data-a="star" data-n="'+k+'" aria-label="'+plural(k,"star")+'" aria-pressed="'+(k===r)+'">'+ic("star",28)+'</button>';return h}
@@ -412,6 +430,7 @@ else if(a==="out")leave("","#home");
 else if(a==="pick"){PICK=PICK===+b.dataset.i?-1:+b.dataset.i;document.querySelectorAll(".spine[data-a=pick]").forEach(function(s,i){s.setAttribute("aria-pressed",i===PICK)});$("cap").innerHTML=capText()}
 else if(a==="tog"){OPEN[id]=!OPEN[id];$("mods").innerHTML=modList();x=document.querySelector('[data-a=tog][data-id="'+id+'"]');if(x)x.focus({preventScroll:true})}
 else if(a==="jump"){var i=+b.dataset.i;OPEN[D.modules[i].id]=true;$("mods").innerHTML=modList();$("m-"+i).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}
+else if(a==="get"){var fl=findFile(id),em=b.querySelector("em span");if(!fl)return;b.disabled=true;em.textContent="Getting file…";r=await sb.storage.from("materials").createSignedUrl(fl.path,120,{download:fl.title.replace(/[\\/:*?"<>|]+/g," ").trim()+(fl.ext?"."+fl.ext:"")});b.disabled=false;if(r.error){em.textContent="Try again";return}em.textContent="Download";x=document.createElement("a");x.href=r.data.signedUrl;document.body.append(x);x.click();x.remove()}
 else if(a==="start")startVideo(0,false);
 else if(a==="hd"&&y)startVideo(y.getCurrentTime(),b.getAttribute("aria-pressed")!=="true");
 else if(a==="pp"&&y){[1,3].indexOf(y.getPlayerState())>=0?y.pauseVideo():y.playVideo()}
