@@ -143,3 +143,27 @@ begin
       select m, x, (n-1)::int from unnest(r.items) with ordinality as u(x,n);
   end loop;
 end $$;
+
+-- ===== SITE SETTINGS (WhatsApp link, support email). Safe to run again. =====
+create table if not exists public.settings (
+  key text primary key,
+  value text not null default '',
+  public boolean not null default false
+);
+alter table public.settings enable row level security;
+grant usage on schema public to anon;
+grant select on public.settings to anon;
+grant select, insert, update, delete on public.settings to authenticated;
+grant execute on function public.is_admin(), public.is_approved() to anon;
+drop policy if exists settings_read on public.settings;
+create policy settings_read on public.settings for select using (public or public.is_approved() or public.is_admin());
+drop policy if exists settings_admin on public.settings;
+create policy settings_admin on public.settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Home page outline: module titles and lesson counts only, never lesson names or video links
+create or replace function public.course_outline() returns table(title text, lessons int)
+language sql security definer stable set search_path = public as $$
+  select m.title, count(l.id)::int from public.modules m left join public.lessons l on l.module_id = m.id
+  group by m.id order by m.position, m.id
+$$;
+grant execute on function public.course_outline() to anon, authenticated;
