@@ -138,7 +138,7 @@ textarea{min-height:104px;resize:vertical}
 .wide .wrap{max-width:1560px}
 .back{display:inline-flex;align-items:center;gap:8px;font-weight:600;text-decoration:none;margin-bottom:16px}
 .back:hover{text-decoration:underline}
-.player{background:#0b0718;color:#fff;border-radius:3px;overflow:hidden}
+.player{container:player/inline-size;background:#0b0718;color:#fff;border-radius:3px;overflow:hidden}
 .screen{position:relative;aspect-ratio:16/9;background:#0b0718}
 .screen iframe,.screen>div{position:absolute;inset:0;width:100%;height:100%;border:0}
 .poster{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--c);color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,4.4vw,60px)}
@@ -186,16 +186,18 @@ textarea{min-height:104px;resize:vertical}
 .wa span{position:absolute;right:72px;white-space:nowrap;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;padding:8px 13px;border-radius:3px;opacity:0;pointer-events:none}
 .wa:hover span,.wa:focus-visible span{opacity:1}
 
-@media(max-width:1020px){.class{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:none;margin-top:40px}}
+@container player (max-width:760px){
+.ctl{grid-template-columns:auto auto auto minmax(0,1fr) auto auto}
+.ctl .seek{grid-column:1/-1;grid-row:1;width:calc(100% - 12px);margin:0 6px}
+.ctl .vol,.ctl #mu{display:none}
+.ctl .time{grid-column:4}
+}
+@media(max-width:1120px){.class{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:none;margin-top:40px}}
 @media(max-width:820px){
 .hero .lead,.two,.now .row,.under{grid-template-columns:minmax(0,1fr)}
 .under .go{justify-content:flex-start}
 .auth{grid-template-columns:minmax(0,1fr)}.auth .side{display:none}
 .sec{padding-top:72px}.close{margin-top:76px}
-.ctl{grid-template-columns:auto auto auto minmax(0,1fr) auto auto}
-.ctl .seek{grid-column:1/-1;grid-row:1;width:calc(100% - 12px);margin:0 6px}
-.ctl .vol,.ctl #mu{display:none}
-.ctl .time{grid-column:4}
 }
 @media(max-width:560px){
 body{font-size:16px}
@@ -371,14 +373,14 @@ var V={yt:null,t:0,full:false};
 function api(){return api.p||(api.p=new Promise(function(ok,no){if(window.YT&&YT.Player)return ok();window.onYouTubeIframeAPIReady=ok;var s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=no;document.head.appendChild(s);setTimeout(no,12000)}))}
 function stopVideo(){clearInterval(V.t);if(V.yt){try{V.yt.destroy()}catch(e){}V.yt=null}V.run=null}
 function oops(t){stopVideo();$("scr").innerHTML='<div class="oops"><h3>'+t+'</h3><p>Check your connection and refresh the page. If it still won’t play, tell your mentor which lesson it is.</p></div>';var c=$("ctl");if(c)c.remove()}
-function startVideo(at,ctl){var f=find(curId()),s=f&&source(f.l.url);if(!s)return;stopVideo();var run=V.run={};var old=$("ctl");if(old)old.remove();
+function startVideo(at,ctl){var f=find(curId()),s=f&&source(f.l.url);if(!s)return;stopVideo();var run=V.run={};["ctl","verr"].forEach(function(i){var o=$(i);if(o)o.remove()});
 if(s.k==="frame"){$("scr").innerHTML='<iframe src="'+esc(s.src)+'" title="'+esc(f.l.title)+'" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';return}
 $("scr").innerHTML='<div class="oops">Loading video…</div>';
 api().then(function(){if(V.run!==run)return;$("scr").innerHTML='<div id="yt"></div>';
 V.yt=new YT.Player("yt",{host:"https://www.youtube-nocookie.com",videoId:s.id,width:"100%",height:"100%",
 playerVars:{autoplay:1,controls:ctl?1:0,rel:0,iv_load_policy:3,playsinline:1,disablekb:ctl?0:1,fs:0,start:Math.floor(at||0),origin:location.origin},
 events:{onReady:function(e){if(V.run!==run)return;var fr=e.target.getIframe();fr.title=f.l.title;$("pl").insertAdjacentHTML("beforeend",controls(ctl));V.t=setInterval(tick,300);e.target.playVideo()},onStateChange:tick,
-onError:function(){if(V.run===run)oops("This video isn’t available right now")}}})},function(){if(V.run===run){api.p=null;oops("The video didn’t load")}})}
+onError:function(e){if(V.run===run&&!$("verr"))$("pl").insertAdjacentHTML("beforeend",'<p class="qnote" id="verr">This video didn’t play. Refresh the page to try again. If it still won’t play, tell your mentor the lesson name and code '+(+e.data)+'.</p>')}}})},function(){if(V.run===run){api.p=null;oops("The video didn’t load")}})}
 function hms(s){s=Math.floor(s||0);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=("0"+s%60).slice(-2);return h?h+":"+("0"+m).slice(-2)+":"+x:m+":"+x}
 /* The controls sit below the video and never cover it */
 function controls(ctl){return'<div id="ctl"><div class="ctl"><button data-a="pp" id="pp" aria-label="Pause">'+ic("pause")+'</button><button data-a="skip" data-n="-10" aria-label="Back 10 seconds">'+ic("b10")+'</button><button data-a="skip" data-n="10" aria-label="Forward 10 seconds">'+ic("f10")+'</button><input class="seek" id="sk" type="range" min="0" max="1000" value="0" aria-label="Position in video"><span class="time" id="tm">0:00</span><button data-a="mute" id="mu" aria-label="Mute">'+ic("vol")+'</button><input class="vol" id="vo" type="range" min="0" max="100" value="100" aria-label="Volume"><select id="sp" aria-label="Playback speed"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><span style="display:flex"><button data-a="hd" aria-pressed="'+!!ctl+'">'+(ctl?"Done":"Quality")+'</button><button data-a="full" aria-label="Full screen">'+ic("full")+'</button></span></div>'+(ctl?'<p class="qnote">Open the gear in the video, choose Quality, then pick the highest number. Choose Done to hide the gear.</p>':"")+'</div>'}
