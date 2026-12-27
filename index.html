@@ -287,22 +287,25 @@ return null}
 
 /* ---------- data ---------- */
 async function loadSettings(){var r=await sb.from("settings").select("key,value");SET={};(r.data||[]).forEach(function(x){SET[x.key]=x.value})}
-async function loadAll(){
+var BUSY=false,LERR=false,RUN=0;
+function wait(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
+/* Weak connections drop requests, so try a few times before giving up */
+async function sure(f){for(var i=0;;i++){var r;try{r=await f()}catch(e){r={error:e}}if(!r.error||i>=3)return r;await wait(700*(i+1))}}
+async function loadAll(){var run=++RUN;BUSY=true;LERR=false;
 try{
-var s=(await sb.auth.getSession()).data.session;U=s?s.user:null;PR=null;
-var jobs=[loadSettings()];
-if(U)jobs.push(loadCourse());
-await Promise.all(jobs)}catch(e){console.error(e)}
-ready=true;render()}
+var s=(await sb.auth.getSession()).data.session;if(run!==RUN)return;U=s?s.user:null;PR=null;
+await Promise.all([loadSettings(),U?loadCourse():null])}catch(e){console.error(e);if(U)LERR=true}
+if(run!==RUN)return;BUSY=false;ready=true;render()}
 async function loadCourse(){
-var r=await sb.from("profiles").select("status,full_name").eq("id",U.id).maybeSingle();PR=r.data;if(!PR||PR.status!=="approved")return;
+var r=await sure(function(){return sb.from("profiles").select("status,full_name").eq("id",U.id).maybeSingle()});if(r.error)throw r.error;PR=r.data;if(!PR||PR.status!=="approved")return;
 var a=await Promise.all([
-sb.from("modules").select("id,title,position").order("position").order("id"),
-sb.from("lessons").select("id,module_id,title,youtube_url,position").order("position").order("id"),
+sure(function(){return sb.from("modules").select("id,title,position").order("position").order("id")}),
+sure(function(){return sb.from("lessons").select("id,module_id,title,youtube_url,position").order("position").order("id")}),
 sb.from("progress").select("lesson_id").eq("user_id",U.id),
 sb.from("reviews").select("lesson_id,rating,comment").eq("user_id",U.id),
 sb.from("announcements").select("message").eq("active",true).order("created_at",{ascending:false}).limit(1),
 sb.from("materials").select("id,lesson_id,module_id,title,path,ext,size").order("created_at")]);
+if(a[0].error||a[1].error)throw a[0].error||a[1].error;
 var mt=a[5].data||[];function own(k,id){return mt.filter(function(f){return f[k]===id})}
 D.modules=(a[0].data||[]).map(function(m){return{id:m.id,title:m.title.trim(),files:own("module_id",m.id),lessons:(a[1].data||[]).filter(function(l){return l.module_id===m.id}).map(function(l){return{id:l.id,title:l.title.trim(),url:l.youtube_url,files:own("lesson_id",l.id)}})}});
 P={done:{},rev:{}};(a[2].data||[]).forEach(function(x){P.done[x.lesson_id]=1});
@@ -311,6 +314,9 @@ ANN=a[4].data&&a[4].data[0]?a[4].data[0].message:"";QI=pickQ();
 var n=nextLesson();if(n)OPEN[find(n.id).m.id]=true}
 function nextLesson(){return flat().filter(function(l){return!P.done[l.id]})[0]||null}
 function wipe(){U=null;PR=null;D={modules:[]};P={done:{},rev:{}};ANN="";OPEN={}}
+
+/* A waiting student's page opens by itself once they are approved */
+setInterval(async function(){if(!U||BUSY||LERR||okd()||document.hidden)return;var id=U.id,r=await sb.from("profiles").select("status").eq("id",id).maybeSingle();if(U&&U.id===id&&!okd()&&r.data&&r.data.status==="approved")loadAll()},15000);
 
 /* ---------- account ---------- */
 async function doAuth(){var em=$("em").value.trim(),pw=$("pw").value,su=MODE==="up",m=$("am");
@@ -351,11 +357,11 @@ ${shelf(STORES,{lift:1})}<div class="cap" id="cap" aria-live="polite">${capText(
 <li><h3>Publish in more than one store</h3><p class="soft">Stop depending on a single platform for your readers.</p></li>
 <li><h3>Turn your book into an audiobook</h3><p class="soft">Reach the people who would rather listen than read.</p></li>
 <li><h3>Let AI handle the slow parts</h3><p class="soft">Use smart tools to move from idea to finished book faster.</p></li></ul></div></section>
-<section class="sec"><div class="wrap two"><h2>How it works</h2><ol class="steps"><li><h3>Create your account</h3><p class="soft">Sign up with your email. We check each new student and approve your access.</p></li><li><h3>Watch and follow along</h3><p class="soft">Your lessons open as soon as you’re approved. Take them in order, on your phone or computer. Your progress is saved, so you always know what comes next.</p></li><li><h3>Publish your book</h3><p class="soft">Do each step with your own book until it is on the shelf.</p></li></ol></div></section>
+<section class="sec"><div class="wrap two"><h2>How it works</h2><ol class="steps"><li><h3>Create your account</h3><p class="soft">Sign up with your email. We approve each new student once, then you can log in whenever you like.</p></li><li><h3>Watch and follow along</h3><p class="soft">Your lessons open as soon as you’re approved. Take them in order, on your phone or computer. Your progress is saved, so you always know what comes next.</p></li><li><h3>Publish your book</h3><p class="soft">Do each step with your own book until it is on the shelf.</p></li></ol></div></section>
 <section class="sec"><div class="wrap two"><h2>Questions</h2><div>
 <details><summary>Do I need technical experience?</summary><p>No. Every lesson shows the steps on screen.</p></details>
 <details><summary>Which platforms are covered?</summary><p>Amazon KDP, Barnes &amp; Noble, Google Play Books, Apple Books and PublishDrive, plus InAudio and Spotify for audiobooks.</p></details>
-<details><summary>How soon can I start?</summary><p>As soon as your account is approved. Confirm your email after you sign up, then log in to check.</p></details>
+<details><summary>How soon can I start?</summary><p>As soon as your account is approved. That happens once, and after that you can log in at any time.</p></details>
 <details><summary>Can I use my phone?</summary><p>Yes. The course works on phones, tablets and computers.</p></details></div></div></section>
 <section class="close"><div class="wrap"><h2>Your book belongs on a shelf</h2><a class="btn" href="#login" data-a="toup">Create your account</a></div></section>`}
 function auth(){var su=MODE==="up",fg=MODE==="forgot";return'<div class="auth"><form class="form" data-f="auth" novalidate><h1>'+(fg?"Reset your password":su?"Create your account":"Log in")+'</h1><p class="soft">'+(fg?"Enter your email and we’ll send you a reset link.":su?"We’ll approve your access after you sign up.":"Carry on from where you stopped.")+'</p>'
@@ -365,7 +371,7 @@ function auth(){var su=MODE==="up",fg=MODE==="forgot";return'<div class="auth"><
 +(MODE==="in"?'<button type="button" class="txt" data-a="toup">Create an account</button><button type="button" class="txt" data-a="forgot">I forgot my password</button>':'<button type="button" class="txt" data-a="toin">Back to log in</button>')+'</div></form><div class="side"><h2>One book. Many shelves.</h2>'+shelf(STORES,{plain:1})+'</div></div>'}
 function resetPage(){return'<form class="form" data-f="reset" novalidate><h1>Set a new password</h1><label for="np">New password</label><input id="np" type="password" autocomplete="new-password"><p class="msg" id="am" role="status"></p><button class="btn" type="submit">Save password</button></form>'}
 function terms(){return'<div class="wrap"><div class="prose"><h1>Terms and privacy</h1><h2>Terms of service</h2><p><b>Your account.</b> Your access is personal. Do not share your login or give anyone else access to the course.</p><p><b>Course content.</b> Lessons, videos and materials are for your own learning. Do not copy, record, resell or share them.</p><p><b>Suspension.</b> We may suspend or remove access if these terms are broken.</p><p><b>No guarantees.</b> The course teaches publishing methods. We cannot guarantee sales or income, and the rules of platforms such as Amazon KDP can change.</p><p><b>Changes.</b> We may update the course and these terms from time to time.</p><h2>Privacy</h2><p><b>What we collect.</b> Your name, email, lesson progress and any reviews you write.</p><p><b>How we use it.</b> To run your account and course, and to contact you about the course. We do not sell your information.</p><p><b>Where it is stored.</b> In a secure online database service. Videos are played from YouTube, which may collect its own data.</p><p><b>Your choices.</b> You can ask us to delete your account at any time through the support contact below.</p></div></div>'}
-function status(){var r=PR&&PR.status==="removed",e=mail();return'<div class="notice"><h1>'+(r?"Your access has been removed":"You’re on the list")+'</h1><p class="soft">'+(r?"Contact us if you think this is a mistake.":"Your account is waiting for approval. Once it’s approved, log in again and your course will be here.")+(e?' You can reach us at <a href="mailto:'+esc(e)+'">'+esc(e)+'</a>.':"")+'</p></div>'}
+function status(){var r=PR&&PR.status==="removed",e=mail();return'<div class="notice"><h1>'+(r?"Your access has been removed":"You’re on the list")+'</h1><p class="soft">'+(r?"Contact us if you think this is a mistake.":"Your account is waiting for approval, which only happens once. Keep this page open and your course will appear here as soon as you’re approved.")+(e?' You can reach us at <a href="mailto:'+esc(e)+'">'+esc(e)+'</a>.':"")+'</p></div>'}
 var QUOTES=["Every lesson you finish is one step closer to a published book.","Your story deserves to be read. Keep going.","Small steps each day turn into a finished book.","Publishing is a skill, and you are learning it right now.","Your readers are waiting for your book.","Done is better than perfect. Publish it.","Focus on the next lesson, not the whole mountain.","Every published author was once a beginner."];
 function pickQ(){var l=+store("dfq"),i;do{i=Math.floor(Math.random()*QUOTES.length)}while(i===l);store("dfq",i);return i}
 function lessonRow(l,cur){var d=P.done[l.id];return'<li><a href="#lesson-'+l.id+'"'+(cur===l.id?' aria-current="page"':"")+'><span class="tick'+(d?" on":"")+'"'+(d?' role="img" aria-label="Completed"':"")+'>'+ic("check",16)+'</span><span>'+esc(l.title)+'</span></a></li>'}
@@ -386,7 +392,8 @@ function poster(f){return source(f.l.url)?'<button class="poster" data-a="start"
 function under(f){var a=flat(),i=a.indexOf(f.l),nx=a[i+1],pv=a[i-1],d=P.done[f.l.id];return'<div class="under"><div><h1>'+esc(f.l.title)+'</h1><p>Lesson '+(f.li+1)+' of '+f.m.lessons.length+' in '+esc(f.m.title)+'</p>'+(d?'<p class="done">'+ic("check",20)+'Completed <button class="txt" data-a="undo">Undo</button></p>':"")+'</div><div class="go">'+(pv?'<a class="btn line" href="#lesson-'+pv.id+'">Previous</a>':"")+(d?'<a class="btn" href="'+(nx?"#lesson-"+nx.id:"#course")+'">'+(nx?"Next lesson":"Back to your course")+'</a>':'<button class="btn" data-a="done">'+(nx?"Complete and continue":"Complete lesson")+'</button>')+'</div></div>'}
 function starRow(r){var h="";for(var k=1;k<=5;k++)h+='<button type="button" class="star'+(k<=r?" on":"")+'" data-a="star" data-n="'+k+'" aria-label="'+plural(k,"star")+'" aria-pressed="'+(k===r)+'">'+ic("star",28)+'</button>';return h}
 function rate(id){var r=P.rev[id]||{r:0,t:""};return'<div class="rate"><h2>How was this lesson?</h2><div class="stars" id="stars">'+starRow(r.r)+'</div><textarea id="rv" aria-label="Your review" placeholder="Tell us what helped, or what wasn’t clear">'+esc(r.t)+'</textarea><button class="btn line small" data-a="savr">Save review</button><span id="rm" role="status"></span></div>'}
-function guard(f){return!ready?'<p class="load">Loading your course…</p>':!U?auth():!okd()?status():f()}
+function noload(){return'<div class="notice"><h1>Your course didn’t load</h1><p class="soft">This is usually a weak internet connection. You’re still logged in, and nothing is lost.</p><p style="margin-top:24px"><button class="btn" data-a="again">Try again</button></p></div>'}
+function guard(f){return!ready||(U&&BUSY)?'<p class="load">Loading your course…</p>':!U?auth():LERR?noload():!okd()?status():f()}
 /* Only inside an approved student’s account, never on the public pages */
 function drawWa(){var u=okd()&&["course","lesson","login"].indexOf(view())>=0?waUrl():"";$("wa").innerHTML=u?'<a class="wa" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" aria-label="Join the mentorship group on WhatsApp"><img src="whatsapp.svg" alt="" width="33" height="33"><span>Join the mentorship group</span></a>':""}
 function render(){stopVideo();var v=view(),b={home:home,terms:terms,reset:function(){return U?resetPage():auth()},login:function(){return guard(course)},course:function(){return guard(course)},lesson:function(){return guard(function(){return lessonPage(curId())})}}[v];
@@ -431,6 +438,7 @@ else if(a==="out")leave("","#home");
 else if(a==="pick"){PICK=PICK===+b.dataset.i?-1:+b.dataset.i;document.querySelectorAll(".spine[data-a=pick]").forEach(function(s,i){s.setAttribute("aria-pressed",i===PICK)});$("cap").innerHTML=capText()}
 else if(a==="tog"){OPEN[id]=!OPEN[id];$("mods").innerHTML=modList();x=document.querySelector('[data-a=tog][data-id="'+id+'"]');if(x)x.focus({preventScroll:true})}
 else if(a==="jump"){var i=+b.dataset.i;OPEN[D.modules[i].id]=true;$("mods").innerHTML=modList();$("m-"+i).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}
+else if(a==="again"){loadAll();render()}
 else if(a==="get"){var fl=findFile(id),em=b.querySelector("em span");if(!fl)return;b.disabled=true;em.textContent="Getting file…";r=await sb.storage.from("materials").createSignedUrl(fl.path,120,{download:fl.title.replace(/[\\/:*?"<>|]+/g," ").trim()+(fl.ext?"."+fl.ext:"")});b.disabled=false;if(r.error){em.textContent="Try again";return}em.textContent="Download";x=document.createElement("a");x.href=r.data.signedUrl;document.body.append(x);x.click();x.remove()}
 else if(a==="start")startVideo(0,false);
 else if(a==="hd"&&y)startVideo(y.getCurrentTime(),b.getAttribute("aria-pressed")!=="true");
