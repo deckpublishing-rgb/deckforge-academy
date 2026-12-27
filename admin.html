@@ -123,7 +123,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function plural(n,w){return n+" "+w+(n===1?"":"s")}
 function setTheme(t){document.documentElement.setAttribute("data-theme",t)}
 var st=null;try{st=localStorage.getItem("t")}catch(e){}
-setTheme(st||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
+setTheme(st==="dark"?"dark":"light");
 function dark(){return document.documentElement.getAttribute("data-theme")==="dark"}
 function toast(t,err){var v=$("toast");v.textContent=t;v.className="toast on"+(err?" err":"");clearTimeout(T);T=setTimeout(function(){v.className="toast"},err?6000:1600)}
 function fail(x){toast("Not saved: "+x.message,true)}

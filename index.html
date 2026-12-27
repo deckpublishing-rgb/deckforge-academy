@@ -259,7 +259,7 @@ function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localSto
 function plural(n,w){return n+" "+w+(n===1?"":"s")}
 function col(i){return COL[i%COL.length]}
 function setTheme(t){document.documentElement.setAttribute("data-theme",t)}
-setTheme(store("t")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
+setTheme(store("t")==="dark"?"dark":"light");
 function isDark(){return document.documentElement.getAttribute("data-theme")==="dark"}
 var ICO={
 moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/>',
